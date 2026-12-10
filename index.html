@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Maria Céu</title>
+
+  <!-- Configurações de Aplicativo Mobile (Android e iPhone) -->
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Maria Céu" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231e3a8a'/><text x='50' y='68' font-size='55' text-anchor='middle'>🏢</text></svg>" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231e3a8a'/><text x='50' y='68' font-size='55' text-anchor='middle'>🏢</text></svg>" />
+
+  <style>
+    /* ========================================================================
+       PARTE 1 DE 10: VARIÁVEIS DE CORES, ESTRUTURA GERAL, STATUS E LOGIN
+       ======================================================================== */
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 18px; }
+
+    /* Bolinha de status de conexão em tempo real (Verde, Amarela, Vermelha) */
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.25); color: #fff; }
+    .status-pill-login { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #f8fafc; border: 1px solid var(--border); color: var(--text); margin-bottom: 16px; }
+    .status-dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; display: inline-block; flex-shrink: 0; }
+    .status-dot.online { background: #22c55e; animation: pulse-g 2s infinite; }
+    .status-dot.loading { background: #f59e0b; animation: pulse-y 1s infinite; }
+    .status-dot.offline { background: #ef4444; }
+    @keyframes pulse-g { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.7); } 70% { box-shadow: 0 0 0 6px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+    @keyframes pulse-y { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Estilos da Tela de Login */
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); }
+    .login-box { background: #fff; padding: 32px 28px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.35); text-align: center; }
+    .login-logo { width: 52px; height: 52px; background: #eff6ff; color: var(--primary); border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 12px; }
+    .login-box h1 { margin: 0 0 4px; font-size: 21px; color: var(--primary); }
+    .login-box p { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+    .login-box form { text-align: left; }
+    /* ========================================================================
+       PARTE 2 DE 10: ESTILOS DO TOPO, NAVEGAÇÃO, CARTÕES, TABELAS E MODAIS
+       ======================================================================== */
+    header { background: linear-gradient(90deg, #0f172a 0%, #1e3a8a 100%); color: #fff; position: sticky; top: 0; z-index: 30; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .header-top { max-width: 1240px; margin: 0 auto; padding: 14px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { font-size: 24px; background: rgba(255,255,255,0.12); padding: 8px 10px; border-radius: 10px; }
+    .brand h2 { margin: 0; font-size: 17px; }
+    .brand span { font-size: 12px; color: #bfdbfe; display: block; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Barra de abas horizontal */
+    nav { background: #fff; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .nav-inner { max-width: 1240px; margin: 0 auto; padding: 0 18px; display: flex; gap: 6px; white-space: nowrap; }
+    .nav-btn { background: none; border: none; border-bottom: 3px solid transparent; padding: 13px 10px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; }
+    .nav-btn:hover { color: var(--primary-light); background: #f8fafc; }
+    .nav-btn.active { color: var(--primary-light); border-bottom-color: var(--primary-light); font-weight: 700; }
+
+    /* Grades, Cartões KPI e Botões */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border-radius: 12px; padding: 18px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .kpi-label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary-light); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+       /* Formulários, Tabelas com Barra de Rolagem Interna e Etiquetas (Badges) */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: inherit; }
+    .table-wrap { overflow-x: auto; overflow-y: auto; max-height: 62vh; background: #fff; border-radius: 12px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { position: sticky; top: 0; z-index: 10; background: #f8fafc; padding: 12px; font-size: 11px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); box-shadow: 0 1px 0 var(--border); }
+    td { padding: 11px 12px; border-bottom: 1px solid var(--border); }
+
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .bg-green { background: #dcfce7; color: #166534; }
+    .bg-yellow { background: #fef3c7; color: #92400e; }
+    .bg-red { background: #fee2e2; color: #991b1b; }
+    .bg-blue { background: #dbeafe; color: #1e40af; }
+
+    /* Janelas Modais */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.6); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-box { background: #fff; border-radius: 14px; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; padding: 22px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+    .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <div id="telaLogin" class="login-wrap">
+    <div class="login-box">
+      <div class="login-logo">🏢</div>
+      <h1>Condomínio Maria Céu</h1>
+      <p>Portal de Gestão & Transparência • V9.2</p>
+      <div class="status-pill-login">
+        <span class="status-dot loading"></span>
+        <span id="loginStatus">Conectando à planilha...</span>
+      </div>
+      <form onsubmit="realizarLogin(event)">
+        <div class="form-group"><label>Usuário ou Apartamento</label><input type="text" id="loginUsuario" placeholder="Ex: admin ou 101" required /></div>
+        <div class="form-group"><label>Senha</label><input type="password" id="loginSenha" placeholder="Digite sua senha" required /></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">Entrar no Portal</button>
+      </form>
+      <div style="margin-top:14px;text-align:center;">
+        <button type="button" onclick="abrirModalApi()" style="background:none;border:none;color:#6b7280;font-size:11px;cursor:pointer;text-decoration:underline;">⚙️ Configurar URL da API</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appPrincipal" class="hidden">
+    <header>
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">🏢</div>
+          <div>
+            <h2>Condomínio Residencial Maria Céu</h2>
+            <span id="infoUsuarioLogado">Bem-vindo</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="status-pill"><span class="status-dot online"></span><span id="statusNuvem">Sincronizado</span></span>
+          <button onclick="carregarDados()" class="btn btn-ghost btn-sm">Atualizar</button>
+          <button onclick="abrirModalApi()" class="btn btn-ghost btn-sm" title="Configurar API">⚙️</button>
+          <button onclick="sair()" class="btn btn-danger btn-sm">Sair</button>
+        </div>
+      </div>
+      <nav>
+        <div class="nav-inner" id="menuNavegacao">
+          <button class="nav-btn active" data-aba="dashboard" onclick="mudarAba('dashboard')">Visão Geral</button>
+          <button class="nav-btn admin-only" data-aba="obrigacoes" onclick="mudarAba('obrigacoes')">Obrigações & Alertas</button>
+          <button class="nav-btn" data-aba="hidrometros" onclick="mudarAba('hidrometros')">Água & Hidrômetros</button>
+          <button class="nav-btn" data-aba="financeiro" onclick="mudarAba('financeiro')">Financeiro</button>
+          <button class="nav-btn" data-aba="comunicados" onclick="mudarAba('comunicados')">Comunicados</button>
+          <button class="nav-btn" data-aba="ocorrencias" onclick="mudarAba('ocorrencias')">Ocorrências</button>
+          <button class="nav-btn" data-aba="manutencoes" onclick="mudarAba('manutencoes')">Manutenções</button>
+          <button class="nav-btn" data-aba="juridico" onclick="mudarAba('juridico')">Jurídico</button>
+          <button class="nav-btn" data-aba="arquivos" onclick="mudarAba('arquivos')">Arquivos</button>
+          <button class="nav-btn" data-aba="moradores" onclick="mudarAba('moradores')">Moradores</button>
+          <button class="nav-btn admin-only" data-aba="usuarios" onclick="mudarAba('usuarios')">Usuários</button>
+          <button class="nav-btn" data-aba="drive" onclick="mudarAba('drive')">Pastas Drive</button>
+        </div>
+      </nav>
+    </header>
+    <main class="container">
+      <section id="sec-dashboard">
+        <div id="alertaUrgenteAdmin" class="card hidden" style="border-left:5px solid #dc2626;background:#fef2f2;margin-bottom:16px;">
+          <strong style="color:#991b1b;">⚠️ Alertas de Gestão do Síndico:</strong>
+          <div id="listaAlertasAdmin" style="font-size:13px;margin-top:6px;"></div>
+        </div>
+        <div class="grid-4">
+          <div class="card"><div class="kpi-label">Unidades / Moradores</div><div class="kpi-val" id="kpi-unidades">0</div></div>
+          <div class="card"><div class="kpi-label">Última Leitura Água</div><div class="kpi-val" id="kpi-agua" style="color:#2563eb;">-</div></div>
+          <div class="card"><div class="kpi-label">Boletos em Aberto / Atraso</div><div class="kpi-val" id="kpi-boletos" style="color:#d97706;">0</div></div>
+          <div class="card"><div class="kpi-label">Obrigações Pendentes</div><div class="kpi-val" id="kpi-obrigacoes" style="color:#dc2626;">0</div></div>
+        </div>
+        <div class="grid-4" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
+          <div class="card"><div class="kpi-label">Comunicados</div><div class="kpi-val" id="kpi-comunicados" style="color:#1e3a8a;">0</div></div>
+          <div class="card"><div class="kpi-label">Manutenções</div><div class="kpi-val" id="kpi-manutencoes" style="color:#d97706;">0</div></div>
+          <div class="card"><div class="kpi-label">Ocorrências</div><div class="kpi-val" id="kpi-ocorrencias" style="color:#dc2626;">0</div></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;font-size:15px;">📢 Últimos Comunicados</h3>
+              <button onclick="mudarAba('comunicados')" style="background:none;border:none;color:#2563eb;font-size:12px;font-weight:600;cursor:pointer;">Ver todos</button>
+            </div>
+            <div id="dash-comunicados" style="font-size:13px;"></div>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <h3 style="margin:0;font-size:15px;">🔧 Manutenções Recentes</h3>
+              <button onclick="mudarAba('manutencoes')" style="background:none;border:none;color:#2563eb;font-size:12px;font-weight:600;cursor:pointer;">Ver todas</button>
+            </div>
+            <div id="dash-manutencoes" style="font-size:13px;"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;font-size:15px;">💧 Resumo Consumo de Água (Última Leitura)</h3>
+          <div id="dash-agua" style="font-size:13px;"></div>
+        </div>
+      </section>
+
+      <section id="sec-hidrometros" class="hidden">
+        <div class="section-header card">
+          <div><h2 style="margin:0;font-size:18px;">Controle de Água & Rateio CASAN</h2><span style="font-size:12px;color:var(--muted);">Cálculo automático por faixas CASAN, lançamento financeiro e envio por e-mail</span></div>
+          <button class="btn btn-primary admin-only" onclick="abrirModalNovaLeitura()">+ Nova Leitura Mensal</button>
+        </div>
+        <div class="table-wrap"><table><thead id="thead-hidrometros"></thead><tbody id="tbody-hidrometros"></tbody></table></div>
+      </section>
+
+      <section id="sec-generica" class="hidden">
+        <div class="section-header card">
+          <div><h2 id="titulo-generica" style="margin:0;font-size:18px;">Título</h2><span id="subtitulo-generica" style="font-size:12px;color:var(--muted);">Gerenciamento integrado</span></div>
+                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnBuscarBoletosDrive" class="btn btn-success hidden" onclick="buscarBoletosNoDrive()">📥 Buscar Boletos no Drive</button>
+            <button id="btnNovoCicloMensal" class="btn btn-warning hidden" onclick="gerarNovoCicloObrigacoes()">Renovar Obrigações Mensais</button>
+            <button id="btnNovoRegistro" class="btn btn-primary" onclick="abrirModalNovo()">+ Novo Registro</button>
+          </div>
+
+        </div>
+        <div class="table-wrap"><table><thead id="thead-generica"></thead><tbody id="tbody-generica"></tbody></table></div>
+      </section>
+
+      <section id="sec-drive" class="hidden">
+        <div class="card"><h2 style="margin-top:0;font-size:18px;">Pastas do Google Drive</h2><div id="grid-drive" class="grid-4" style="margin-top:14px;"></div></div>
+      </section>
+    </main>
+  </div>
+  <div id="modalLeitura" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:680px;">
+      <div class="modal-header"><h3 style="margin:0;">Nova Leitura de Hidrômetros</h3><button type="button" onclick="fecharModal('modalLeitura')" class="btn btn-outline btn-sm">X</button></div>
+      <form onsubmit="salvarLeituraAgua(event)">
+        <div class="calc-grid">
+          <div class="form-group"><label>Data Leitura</label><input type="date" id="h_data" required /></div>
+          <div class="form-group"><label>Vencimento</label><input type="date" id="h_venc" required /></div>
+          <div class="form-group"><label>Valor Fatura CASAN (R$)</label><input type="number" step="0.01" id="h_fatura" oninput="recalcularAgua()" required /></div>
+        </div>
+        <div class="calc-grid">
+          <div class="form-group"><label>Geral CASAN</label><input type="number" step="0.1" id="h_l_geral" oninput="recalcularAgua()" required /></div>
+          <div class="form-group"><label>Apt 101</label><input type="number" step="0.1" id="h_l_101" oninput="recalcularAgua()" required /></div>
+          <div class="form-group"><label>Apt 102</label><input type="number" step="0.1" id="h_l_102" oninput="recalcularAgua()" required /></div>
+          <div class="form-group"><label>Apt 201</label><input type="number" step="0.1" id="h_l_201" oninput="recalcularAgua()" required /></div>
+          <div class="form-group"><label>Apt 202</label><input type="number" step="0.1" id="h_l_202" oninput="recalcularAgua()" required /></div>
+          <div class="form-group"><label>Condomínio</label><input type="number" step="0.1" id="h_l_cond" value="0" oninput="recalcularAgua()" /></div>
+        </div>
+        <div class="calc-grid">
+          <div class="form-group"><label>Ajuste 101</label><input type="number" step="0.5" id="h_aj_101" value="0" oninput="recalcularAgua()" /></div>
+          <div class="form-group"><label>Ajuste 102</label><input type="number" step="0.5" id="h_aj_102" value="0" oninput="recalcularAgua()" /></div>
+          <div class="form-group"><label>Ajuste 201</label><input type="number" step="0.5" id="h_aj_201" value="0" oninput="recalcularAgua()" /></div>
+          <div class="form-group"><label>Ajuste 202</label><input type="number" step="0.5" id="h_aj_202" value="0" oninput="recalcularAgua()" /></div>
+        </div>
+        <div id="resumoCalculoAgua" style="background:#eff6ff;padding:12px;border-radius:8px;font-size:13px;margin-bottom:12px;">Preencha as leituras...</div>
+        <div class="form-group"><label>Aviso Opcional na Fatura</label><textarea id="h_aviso" rows="2"></textarea></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" onclick="fecharModal('modalLeitura')" class="btn btn-outline">Cancelar</button>
+          <button type="submit" id="btnSalvarAgua" class="btn btn-primary">Salvar Leitura</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalForm" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="modalFormTitulo" style="margin:0;">Registro</h3><button type="button" onclick="fecharModal('modalForm')" class="btn btn-outline btn-sm">X</button></div>
+      <form onsubmit="salvarRegistroGenerico(event)">
+        <div id="camposFormGenerico"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+          <button type="button" onclick="fecharModal('modalForm')" class="btn btn-outline">Cancelar</button>
+          <button type="submit" id="btnSalvarGenerico" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalApi" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header"><h3 style="margin:0;">URL do Google Apps Script</h3><button type="button" onclick="fecharModal('modalApi')" class="btn btn-outline btn-sm">X</button></div>
+      <div class="form-group"><label>Endpoint (/exec)</label><input type="url" id="inputApiUrl" /></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" onclick="fecharModal('modalApi')" class="btn btn-outline">Cancelar</button>
+        <button type="button" onclick="salvarApiUrl()" class="btn btn-primary">Salvar e Conectar</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // ========================================================================
+    // PARTE 6 DE 10: CONFIGURAÇÃO DA API, CONEXÃO COM A PLANILHA E LOGIN
+    // ========================================================================
+
+    // URL da implantação do Google Apps Script
+    const URL_PADRAO = "https://script.google.com/macros/s/AKfycbwlxm4TYIIXIMsbPs4bEhQb1zzZD8LlaLfendlM_TPVNnD1CiIOWy7pO8OeCnAwWne3Rw/exec";
+    localStorage.setItem("mc_api_url_v9", URL_PADRAO);
+let API_URL = URL_PADRAO;
+
+    // Variáveis globais de estado do sistema
+    let BANCO = {};
+    let USUARIO_ATUAL = null;
+    let ABA_ATUAL = "dashboard";
+    let REGISTRO_EDICAO = null;
+    let CALCULO_ATUAL = null;
+
+    // Dicionário de configuração de cada aba do portal
+    const CONFIG_ABAS = {
+      obrigacoes: { planilha: "Obrigacoes", titulo: "Obrigações & Alertas do Síndico", sub: "Controle mensal, semestral e anual", adminPodeCriar: true, moradorPodeCriar: false },
+      financeiro: { planilha: "Financeiro", titulo: "Controle Financeiro & Boletos", sub: "Mensalidades detalhadas e total por unidade", adminPodeCriar: true, moradorPodeCriar: false },
+      comunicados: { planilha: "Comunicados", titulo: "Comunicados e Avisos", sub: "Informativos oficiais do condomínio", adminPodeCriar: true, moradorPodeCriar: false },
+      ocorrencias: { planilha: "Ocorrencias", titulo: "Livro de Ocorrências", sub: "Registro e acompanhamento de solicitações", adminPodeCriar: true, moradorPodeCriar: true },
+      manutencoes: { planilha: "Manutencoes", titulo: "Manutenções Prediais", sub: "Histórico e cronograma de serviços", adminPodeCriar: true, moradorPodeCriar: false },
+      juridico: { planilha: "Juridico", titulo: "Jurídico & Contratos", sub: "Convenção, regimento interno e contratos", adminPodeCriar: true, moradorPodeCriar: false },
+      arquivos: { planilha: "Arquivos", titulo: "Central de Documentos", sub: "Atas, balancetes e arquivos individuais", adminPodeCriar: true, moradorPodeCriar: false },
+      moradores: { planilha: "Moradores", titulo: "Moradores & Unidades", sub: "Cadastro de proprietários e contatos", adminPodeCriar: true, moradorPodeCriar: false },
+      usuarios: { planilha: "Usuarios", titulo: "Usuários de Acesso", sub: "Credenciais de login do portal", adminPodeCriar: true, moradorPodeCriar: false }
+    };
+
+    // Inicialização automática ao abrir a página
+    window.addEventListener("DOMContentLoaded", async () => {
+      await carregarDados(true);
+      const salvo = sessionStorage.getItem("mc_user_v9");
+      if (salvo && obterLista("usuarios").length > 0) {
+        USUARIO_ATUAL = JSON.parse(salvo);
+        iniciarSessao();
+      }
+    });
+
+    // Busca uma aba no BANCO ignorando acentos e maiúsculas/minúsculas
+    function obterLista(chave) {
+      if (!BANCO) return [];
+      const normalizar = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const alvo = normalizar(chave);
+      for (const k of Object.keys(BANCO)) {
+        if (normalizar(k) === alvo && Array.isArray(BANCO[k])) return BANCO[k];
+      }
+      return [];
+    }
+
+    // Atualiza a cor e o texto da bolinha de conexão (Login e Topo)
+    function setStatusBolinha(estado, texto) {
+      document.querySelectorAll(".status-dot").forEach(dot => {
+        dot.classList.remove("online", "loading", "offline");
+        dot.classList.add(estado);
+      });
+      const stLogin = document.getElementById("loginStatus");
+      const stNuvem = document.getElementById("statusNuvem");
+      if (stLogin) stLogin.textContent = texto;
+      if (stNuvem) stNuvem.textContent = texto;
+    }
+
+    // Baixa todos os dados atualizados da planilha Google Sheets
+    async function carregarDados(silencioso = false) {
+      setStatusBolinha("loading", "Sincronizando...");
+      try {
+        const resp = await fetch(API_URL);
+        const json = await resp.json();
+        if (json.status === "ok") {
+          BANCO = json.dados || {};
+          const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          const ver = json.versao || "V9.1";
+          setStatusBolinha("online", `Conectado • ${ver} (${hora})`);
+          if (USUARIO_ATUAL) renderizarAbaAtual();
+        } else {
+          setStatusBolinha("offline", "Erro na API");
+        }
+      } catch (e) {
+        setStatusBolinha("offline", "Desconectado");
+        if (!silencioso) alert("Erro de conexão com a planilha.");
+      }
+    }
+
+    // Valida usuário e senha na aba Usuarios
+    function realizarLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById("loginUsuario").value.trim().toLowerCase();
+      const pass = document.getElementById("loginSenha").value.trim();
+      const encontrado = obterLista("usuarios").find(u =>
+        String(u.usuario || "").trim().toLowerCase() === user && String(u.senha || "").trim() === pass
+      );
+      if (!encontrado) { alert("Usuário ou senha inválidos."); return; }
+      USUARIO_ATUAL = encontrado;
+      sessionStorage.setItem("mc_user_v9", JSON.stringify(encontrado));
+      iniciarSessao();
+    }
+
+    // Libera a interface conforme o perfil (Administrador ou Morador)
+    function iniciarSessao() {
+      document.getElementById("telaLogin").classList.add("hidden");
+      document.getElementById("appPrincipal").classList.remove("hidden");
+      const ehAdmin = isAdmin();
+      document.getElementById("infoUsuarioLogado").textContent =
+        `${USUARIO_ATUAL.nome} • ${ehAdmin ? "Administrador (Acesso Total)" : "Unidade " + USUARIO_ATUAL.apartamento}`;
+      document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !ehAdmin));
+      mudarAba("dashboard");
+    }
+
+    // Encerra a sessão e volta para a tela de login
+    function sair() {
+      USUARIO_ATUAL = null;
+      sessionStorage.removeItem("mc_user_v9");
+      document.getElementById("appPrincipal").classList.add("hidden");
+      document.getElementById("telaLogin").classList.remove("hidden");
+    }
+
+    function isAdmin() { return USUARIO_ATUAL && String(USUARIO_ATUAL.perfil || "").trim().toLowerCase() === "admin"; }
+    // ========================================================================
+    // PARTE 7 DE 10: NAVEGAÇÃO E RENDERIZAÇÃO DA VISÃO GERAL (DASHBOARD)
+    // ========================================================================
+
+    // Alterna entre as abas do menu superior
+    function mudarAba(aba) {
+      ABA_ATUAL = aba;
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.aba === aba));
+      ["sec-dashboard", "sec-hidrometros", "sec-generica", "sec-drive"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      renderizarAbaAtual();
+    }
+
+    // Desenha o conteúdo da aba ativa
+    function renderizarAbaAtual() {
+      if (ABA_ATUAL === "dashboard") { document.getElementById("sec-dashboard").classList.remove("hidden"); renderizarDashboard(); }
+      else if (ABA_ATUAL === "hidrometros") { document.getElementById("sec-hidrometros").classList.remove("hidden"); renderizarHidrometros(); }
+      else if (ABA_ATUAL === "drive") { document.getElementById("sec-drive").classList.remove("hidden"); renderizarDrive(); }
+      else { document.getElementById("sec-generica").classList.remove("hidden"); renderizarGenerica(ABA_ATUAL); }
+    }
+
+    // Preenche os indicadores (KPIs), alertas do síndico e resumos da Visão Geral
+    function renderizarDashboard() {
+      const apt = String(USUARIO_ATUAL.apartamento || "").trim();
+      const ehAdmin = isAdmin();
+      document.getElementById("kpi-unidades").textContent = obterLista("moradores").length;
+
+      // Indicador da última leitura de água
+      const hidros = obterLista("hidrometros");
+      const ultimaAgua = hidros.length ? hidros[hidros.length - 1] : null;
+      document.getElementById("kpi-agua").textContent = ultimaAgua
+        ? (ehAdmin ? `${ultimaAgua.consumo_casan} m³` : `R$ ${Number(ultimaAgua["valor_" + apt] || 0).toFixed(2)}`) : "-";
+
+      // Indicador de boletos em aberto ou atraso
+      const fins = obterLista("financeiro").filter(f => ehAdmin || String(f.apartamento).trim() === apt);
+      document.getElementById("kpi-boletos").textContent = fins.filter(f => String(f.status || "").toLowerCase() !== "pago").length;
+
+      // Indicador de obrigações pendentes (exclusivo do síndico)
+      const obrsPend = obterLista("obrigacoes").filter(o => String(o.status || "").toLowerCase() !== "concluído");
+      document.getElementById("kpi-obrigacoes").textContent = ehAdmin ? obrsPend.length : "-";
+
+      // Contadores de Comunicados, Manutenções e Ocorrências
+      const todosComs = obterLista("comunicados");
+      const todasMans = obterLista("manutencoes");
+      const todasOcos = obterLista("ocorrencias").filter(o => ehAdmin || String(o.apartamento).trim() === apt);
+      document.getElementById("kpi-comunicados").textContent = todosComs.length;
+      document.getElementById("kpi-manutencoes").textContent = todasMans.length;
+      document.getElementById("kpi-ocorrencias").textContent = todasOcos.length;
+
+      // Faixa vermelha de alerta urgente para o síndico (vencimentos em até 7 dias)
+      const boxAlerta = document.getElementById("alertaUrgenteAdmin");
+      if (ehAdmin && obrsPend.length > 0) {
+        const hoje = new Date(); hoje.setHours(0,0,0,0);
+        const urgentes = obrsPend.filter(o => o.proximo_vencimento && Math.round((new Date(String(o.proximo_vencimento).split("T")[0] + "T00:00:00") - hoje) / 86400000) <= 7);
+        boxAlerta.classList.toggle("hidden", urgentes.length === 0);
+        document.getElementById("listaAlertasAdmin").innerHTML = urgentes.map(u => `<div>• <strong>[${u.frequencia}] ${u.titulo}</strong> — Vencimento: ${formatarData(u.proximo_vencimento)}</div>`).join("");
+      } else { boxAlerta.classList.add("hidden"); }
+
+      // Quadro de últimos comunicados
+      const coms = todosComs.slice(-3).reverse();
+      document.getElementById("dash-comunicados").innerHTML = coms.length
+        ? coms.map(c => `<div style="padding:8px 0;border-bottom:1px solid #f3f4f6;"><strong>${c.titulo}</strong><div style="color:#6b7280;font-size:12px;">${c.mensagem}</div></div>`).join("") : "Nenhum comunicado.";
+
+      // Quadro de manutenções recentes
+      const mans = todasMans.slice(-3).reverse();
+      document.getElementById("dash-manutencoes").innerHTML = mans.length
+        ? mans.map(m => `<div style="padding:8px 0;border-bottom:1px solid #f3f4f6;"><strong>${m.servico || ""}</strong> — <span class="badge bg-yellow">${m.status || ""}</span></div>`).join("") : "Nenhuma manutenção.";
+
+      // Resumo da última leitura de água
+      if (ultimaAgua) {
+        document.getElementById("dash-agua").innerHTML = ehAdmin
+          ? `<div><strong>Leitura:</strong> ${formatarData(ultimaAgua.data_leitura)} | <strong>Vencimento:</strong> ${formatarData(ultimaAgua.vencimento_pagamento)}</div><div style="margin-top:6px;">• Apt 101: ${ultimaAgua.consumo_101}m³ (R$ ${Number(ultimaAgua.valor_101).toFixed(2)}) | • Apt 102: ${ultimaAgua.consumo_102}m³ (R$ ${Number(ultimaAgua.valor_102).toFixed(2)}) | • Apt 201: ${ultimaAgua.consumo_201}m³ (R$ ${Number(ultimaAgua.valor_201).toFixed(2)}) | • Apt 202: ${ultimaAgua.consumo_202}m³ (R$ ${Number(ultimaAgua.valor_202).toFixed(2)})</div>`
+          : `<div><strong>Unidade ${apt}</strong> — Leitura de ${formatarData(ultimaAgua.data_leitura)} | Consumo: <strong>${ultimaAgua["consumo_" + apt]} m³</strong> | Total: <strong>R$ ${Number(ultimaAgua["valor_" + apt] || 0).toFixed(2)}</strong></div>`;
+      }
+    }
+    // ========================================================================
+    // PARTE 8 DE 10: MÓDULO ÁGUA & HIDRÔMETROS (RATEIO, BOLETOS E E-MAILS)
+    // ========================================================================
+
+    // Exibe todas as unidades para o Admin, ou apenas a própria unidade para o Morador
+    function renderizarHidrometros() {
+      const originais = obterLista("hidrometros");
+      const lista = originais.slice().reverse();
+      const ehAdmin = isAdmin();
+      const apt = String(USUARIO_ATUAL.apartamento || "").trim();
+      const thead = document.getElementById("thead-hidrometros");
+      const tbody = document.getElementById("tbody-hidrometros");
+
+      if (ehAdmin) {
+        thead.innerHTML = `<tr><th>Data Leitura</th><th>Vencimento</th><th>CASAN (m³)</th><th>Apt 101</th><th>Apt 102</th><th>Apt 201</th><th>Apt 202</th><th>Fatura CASAN</th><th>Checklist</th><th>Ações</th></tr>`;
+        tbody.innerHTML = lista.map((h, idxRev) => {
+          const idxOriginal = originais.length - 1 - idxRev;
+          const bMed = h.status_medido === "Sim" ? `<span class="badge bg-green">Medido</span>` : `<span class="badge bg-yellow">Pendente</span>`;
+          const bFin = h.status_financeiro === "Sim" ? `<span class="badge bg-green">Lançado</span>` : `<span class="badge bg-yellow">Não Lançado</span>`;
+          const bMail = h.status_email === "Sim" ? `<span class="badge bg-green">E-mail OK</span>` : `<span class="badge bg-red">Enviar E-mail</span>`;
+          return `<tr><td><strong>${formatarData(h.data_leitura)}</strong></td><td>${formatarData(h.vencimento_pagamento)}</td><td>${h.consumo_casan} m³</td><td>${h.consumo_101}m³<br><strong>R$ ${Number(h.valor_101).toFixed(2)}</strong></td><td>${h.consumo_102}m³<br><strong>R$ ${Number(h.valor_102).toFixed(2)}</strong></td><td>${h.consumo_201}m³<br><strong>R$ ${Number(h.valor_201).toFixed(2)}</strong></td><td>${h.consumo_202}m³<br><strong>R$ ${Number(h.valor_202).toFixed(2)}</strong></td><td><strong>R$ ${Number(h.valor_fatura_casan).toFixed(2)}</strong></td><td>${bMed} ${bFin} ${bMail}</td><td style="white-space:nowrap;"><button class="btn btn-warning btn-sm" onclick="lancarAguaNoFinanceiro(${idxOriginal})">Lançar Fin.</button> <button class="btn btn-success btn-sm" onclick="dispararEmailsAgua(${idxOriginal})">Enviar E-mails</button> <button class="btn btn-danger btn-sm" onclick="excluirRegistro('Hidrometros', '${h.id}', ${h._rowNumber})">X</button></td></tr>`;
+        }).join("");
+      } else {
+        thead.innerHTML = `<tr><th>Data Leitura</th><th>Vencimento</th><th>Unidade</th><th>Leitura (m³)</th><th>Consumo (m³)</th><th>Valor Total</th><th>Aviso</th></tr>`;
+        tbody.innerHTML = lista.map(h => `<tr><td><strong>${formatarData(h.data_leitura)}</strong></td><td>${formatarData(h.vencimento_pagamento)}</td><td><span class="badge bg-blue">Apt ${apt}</span></td><td>${h["leitura_" + apt] || "-"} m³</td><td><strong>${h["consumo_" + apt] || "-"} m³</strong></td><td><strong>R$ ${Number(h["valor_" + apt] || 0).toFixed(2)}</strong></td><td>${h.aviso_fatura || "-"}</td></tr>`).join("");
+      }
+    }
+
+    // Abre o modal de nova leitura já preenchido com as leituras anteriores
+    function abrirModalNovaLeitura() {
+      const hidros = obterLista("hidrometros");
+      const ant = hidros.length ? hidros[hidros.length - 1] : null;
+      document.getElementById("h_data").value = new Date().toISOString().split("T")[0];
+      if (ant) {
+        document.getElementById("h_l_geral").value = ant.leitura_geral;
+        document.getElementById("h_l_101").value = ant.leitura_101;
+        document.getElementById("h_l_102").value = ant.leitura_102;
+        document.getElementById("h_l_201").value = ant.leitura_201;
+        document.getElementById("h_l_202").value = ant.leitura_202;
+        document.getElementById("h_l_cond").value = ant.leitura_cond || 0;
+      }
+      recalcularAgua();
+      document.getElementById("modalLeitura").classList.remove("hidden");
+    }
+
+    // Calcula consumo e valores por faixas tarifárias CASAN + taxas fixas (R$ 58,39)
+    function recalcularAgua() {
+      const hidros = obterLista("hidrometros");
+      const ant = hidros.length ? hidros[hidros.length - 1] : { leitura_geral: 0, leitura_101: 0, leitura_102: 0, leitura_201: 0, leitura_202: 0, leitura_cond: 0 };
+      const lGeral = Number(document.getElementById("h_l_geral").value || 0);
+      const l101 = Number(document.getElementById("h_l_101").value || 0);
+      const l102 = Number(document.getElementById("h_l_102").value || 0);
+      const l201 = Number(document.getElementById("h_l_201").value || 0);
+      const l202 = Number(document.getElementById("h_l_202").value || 0);
+      const lCond = Number(document.getElementById("h_l_cond").value || 0);
+
+      const cCasan = Math.max(0, lGeral - Number(ant.leitura_geral || 0));
+      const c101 = Math.max(0, (l101 - Number(ant.leitura_101 || 0)) + Number(document.getElementById("h_aj_101").value || 0));
+      const c102 = Math.max(0, (l102 - Number(ant.leitura_102 || 0)) + Number(document.getElementById("h_aj_102").value || 0));
+      const c201 = Math.max(0, (l201 - Number(ant.leitura_201 || 0)) + Number(document.getElementById("h_aj_201").value || 0));
+      const c202 = Math.max(0, (l202 - Number(ant.leitura_202 || 0)) + Number(document.getElementById("h_aj_202").value || 0));
+      const cCond = Math.max(0, lCond - Number(ant.leitura_cond || 0));
+
+      const calcUnidade = (m3) => Number(((Math.min(m3, 10) * 3.08) + (Math.max(0, Math.min(m3 - 10, 15)) * 14.31) + (Math.max(0, m3 - 25) * 19.14) + 58.39).toFixed(2));
+      const v101 = calcUnidade(c101), v102 = calcUnidade(c102), v201 = calcUnidade(c201), v202 = calcUnidade(c202);
+      CALCULO_ATUAL = { leitura_geral: lGeral, leitura_101: l101, leitura_102: l102, leitura_201: l201, leitura_202: l202, leitura_cond: lCond, consumo_casan: cCasan, consumo_101: c101, consumo_102: c102, consumo_201: c201, consumo_202: c202, consumo_cond: cCond, valor_101: v101, valor_102: v102, valor_201: v201, valor_202: v202 };
+      const dif = cCasan - (c101 + c102 + c201 + c202 + cCond);
+      document.getElementById("resumoCalculoAgua").innerHTML = `<strong>CASAN:</strong> ${cCasan}m³ | <strong>Diferença:</strong> <span style="color:${dif === 0 ? 'green' : 'red'}">${dif}m³</span><br>101: R$ ${v101.toFixed(2)} | 102: R$ ${v102.toFixed(2)} | 201: R$ ${v201.toFixed(2)} | 202: R$ ${v202.toFixed(2)}`;
+    }
+
+    // Grava a nova leitura na aba Hidrometros da planilha
+    async function salvarLeituraAgua(e) {
+      e.preventDefault();
+      recalcularAgua();
+      const registro = { ...CALCULO_ATUAL, data_leitura: document.getElementById("h_data").value, vencimento_pagamento: document.getElementById("h_venc").value, valor_fatura_casan: Number(document.getElementById("h_fatura").value || 0), status_medido: "Sim", status_financeiro: "Não", status_email: "Não", aviso_fatura: document.getElementById("h_aviso").value.trim() };
+      await enviarPost({ acao: "criar", tabela: "Hidrometros", registro });
+      fecharModal("modalLeitura");
+      await carregarDados();
+    }
+
+    // Lança os boletos detalhados (Cota + Fundo Reserva + Taxa Extra + Água) na aba Financeiro
+    async function lancarAguaNoFinanceiro(idx) {
+      const item = obterLista("hidrometros")[idx];
+      const cota = prompt("Taxa de Condomínio (R$):", "228.00"); if (cota === null) return;
+      const fundo = prompt("Fundo de Reserva (R$):", "50.00"); if (fundo === null) return;
+      const extra = prompt("Taxa Extra / Manutenções (R$):", "100.00"); if (extra === null) return;
+      await enviarPost({ acao: "lancar_financeiro_agua", id: item.id, rowNumber: item._rowNumber, registro: item, taxa_condominio: Number(cota.replace(",", ".") || 0), fundo_reserva: Number(fundo.replace(",", ".") || 0), taxa_extra: Number(extra.replace(",", ".") || 0) });
+      alert("Boletos detalhados lançados na aba Financeiro!");
+      await carregarDados();
+    }
+
+    // Dispara o demonstrativo por e-mail para TODOS ou para uma unidade específica
+    async function dispararEmailsAgua(idx) {
+      const item = obterLista("hidrometros")[idx];
+      const destino = prompt("Digite TODOS para enviar às 4 unidades, ou digite o apartamento (101, 102, 201 ou 202):", "TODOS");
+      if (!destino) return;
+      const unid = destino.trim().toUpperCase();
+      if (!["TODOS", "101", "102", "201", "202"].includes(unid)) { alert("Opção inválida."); return; }
+      const res = await enviarPost({ acao: "enviar_emails_agua", id: item.id, rowNumber: item._rowNumber, registro: item, unidade: unid });
+      if (res && res.status === "ok") { alert(`Enviado com sucesso (${res.enviados} e-mail(s))!`); await carregarDados(); }
+    }
+    // ========================================================================
+    // PARTE 9 DE 10: TABELAS GENÉRICAS, OBRIGAÇÕES, DRIVE E FORMULÁRIOS
+    // ========================================================================
+
+    // Monta dinamicamente as tabelas de Obrigações, Financeiro, Comunicados, etc.
+    function renderizarGenerica(chave) {
+      const cfg = CONFIG_ABAS[chave];
+      document.getElementById("titulo-generica").textContent = cfg.titulo;
+      document.getElementById("subtitulo-generica").textContent = cfg.sub;
+      const ehAdmin = isAdmin();
+      const apt = String(USUARIO_ATUAL.apartamento || "").trim();
+          document.getElementById("btnNovoRegistro").classList.toggle("hidden", !(ehAdmin ? cfg.adminPodeCriar : cfg.moradorPodeCriar));
+      document.getElementById("btnNovoCicloMensal").classList.toggle("hidden", !(ehAdmin && chave === "obrigacoes"));
+      document.getElementById("btnBuscarBoletosDrive").classList.toggle("hidden", !(ehAdmin && chave === "financeiro"));
+
+      let lista = obterLista(chave).slice();
+      if (!ehAdmin) {
+        if (["financeiro", "ocorrencias", "moradores"].includes(chave)) lista = lista.filter(i => String(i.apartamento || "").trim() === apt);
+        else if (chave === "arquivos") lista = lista.filter(i => ["TODOS", apt].includes(String(i.destino_unidade || "").trim().toUpperCase()));
+      }
+
+      const colunas = lista.length ? Object.keys(lista[0]).filter(k => k !== "_rowNumber") : ["id", "titulo", "status"];
+      document.getElementById("thead-generica").innerHTML = `<tr>${colunas.map(c => `<th>${c}</th>`).join("")}<th>Ações</th></tr>`;
+      const tbody = document.getElementById("tbody-generica");
+      if (!lista.length) { tbody.innerHTML = `<tr><td colspan="${colunas.length + 1}" style="text-align:center;color:#9ca3af;padding:24px;">Nenhum registro encontrado.</td></tr>`; return; }
+
+      tbody.innerHTML = lista.map(item => {
+        const podeEditar = ehAdmin || (chave === "ocorrencias" && String(item.apartamento).trim() === apt);
+        return `<tr>${colunas.map(c => `<td>${formatarCelula(c, item[c])}</td>`).join("")}<td style="white-space:nowrap;">${ehAdmin && chave === "obrigacoes" && item.status !== "Concluído" ? `<button class="btn btn-success btn-sm" onclick="concluirObrigacao('${item.id}', ${item._rowNumber})">Concluir</button> ` : ""}${podeEditar ? `<button class="btn btn-outline btn-sm" onclick='abrirModalEditar(${JSON.stringify(item).replace(/'/g, "&#39;")})'>Editar</button> ` : ""}${ehAdmin ? `<button class="btn btn-danger btn-sm" onclick="excluirRegistro('${cfg.planilha}', '${item.id}', ${item._rowNumber})">Excluir</button>` : ""}</td></tr>`;
+      }).join("");
+    }
+
+    // Marca uma obrigação do síndico como Concluída
+    async function concluirObrigacao(id, rowNumber) {
+      await enviarPost({ acao: "editar", tabela: "Obrigacoes", id, rowNumber, registro: { status: "Concluído" } });
+      await carregarDados();
+    }
+
+    // Reabre todas as obrigações mensais como Pendente e avança o vencimento em +1 mês
+    async function gerarNovoCicloObrigacoes() {
+      if (!confirm("Reabrir obrigações MENSAL como Pendente e avançar +1 mês?")) return;
+      for (const m of obterLista("obrigacoes").filter(o => String(o.frequencia || "").toLowerCase() === "mensal")) {
+        let novaData = m.proximo_vencimento;
+        if (novaData) { const d = new Date(String(novaData).split("T")[0] + "T12:00:00"); d.setMonth(d.getMonth() + 1); novaData = d.toISOString().split("T")[0]; }
+        await enviarPost({ acao: "editar", tabela: "Obrigacoes", id: m.id, rowNumber: m._rowNumber, registro: { status: "Pendente", proximo_vencimento: novaData } });
+      }
+           await carregarDados();
+    }
+
+    // Varre as pastas das unidades no Drive e vincula os PDFs dos boletos na aba Financeiro
+    async function buscarBoletosNoDrive() {
+      const mes = prompt("Digite o Mês/Ano de referência dos boletos salvos no Drive (Ex: 11/2026):", "11/2026");
+      if (!mes) return;
+      const res = await enviarPost({ acao: "vincular_boletos_drive", referencia: mes.trim() });
+      if (res && res.status === "ok") {
+        alert(`Busca concluída! ${res.vinculados} link(s) de boleto vinculado(s) com sucesso.`);
+        await carregarDados();
+      }
+    }
+
+    // Exibe os cartões das pastas do Google Drive autorizadas para o usuário
+    function renderizarDrive() {
+
+      const ehAdmin = isAdmin();
+      const apt = String(USUARIO_ATUAL.apartamento || "").trim();
+      const vistas = new Set();
+      const unicas = obterLista("config_pastas").filter(p => !vistas.has(p.ID_Drive) && vistas.add(p.ID_Drive) && (ehAdmin || p.Chave === "GERAL" || p.Chave === "APT_" + apt));
+      document.getElementById("grid-drive").innerHTML = unicas.map(p => `<a href="${p.Link_Drive}" target="_blank" class="card" style="text-decoration:none;color:inherit;display:block;"><div style="font-size:24px;">📁</div><div style="font-weight:700;margin-top:6px;">${p.Nome_Pasta}</div><div style="font-size:12px;color:#2563eb;margin-top:4px;">Abrir no Google Drive →</div></a>`).join("");
+    }
+
+    // Cria campos de formulário com lista suspensa (<select>) para Status e Perfil
+    function gerarCampoFormulario(coluna, valorAtual, somenteLeitura) {
+      const colLow = coluna.toLowerCase();
+      if (colLow === "status") {
+        const opcoesPorAba = { financeiro: ["Em Aberto", "Pago", "Atrasado", "Acordo / Parcial", "Cancelado"], obrigacoes: ["Pendente", "Em Dia", "Concluído", "Atrasado"], ocorrencias: ["Aberto", "Em Análise", "Manutenção Acionada", "Concluído"], manutencoes: ["Agendada", "Em Andamento", "Concluída", "Cancelada"], juridico: ["Vigente", "Aprovado", "Em Revisão", "Encerrado"], arquivos: ["Ativo", "Arquivado"] };
+        const listaOpcoes = opcoesPorAba[ABA_ATUAL] || ["Pendente", "Em Andamento", "Concluído", "Em Aberto", "Pago", "Ativo"];
+        if (valorAtual && !listaOpcoes.includes(valorAtual)) listaOpcoes.unshift(valorAtual);
+        return `<div class="form-group"><label>${coluna}</label><select name="${coluna}">${listaOpcoes.map(op => `<option value="${op}" ${op === valorAtual ? "selected" : ""}>${op}</option>`).join("")}</select></div>`;
+      }
+      if (colLow === "perfil") {
+        return `<div class="form-group"><label>${coluna}</label><select name="${coluna}"><option value="morador" ${valorAtual === "morador" ? "selected" : ""}>morador</option><option value="admin" ${valorAtual === "admin" ? "selected" : ""}>admin</option></select></div>`;
+      }
+      return `<div class="form-group"><label>${coluna}</label><input type="text" name="${coluna}" value="${String(valorAtual).replace(/"/g, '&quot;')}" ${somenteLeitura ? "readonly" : ""} /></div>`;
+    }
+
+    // Abre o modal para criar um novo registro na aba atual
+    function abrirModalNovo() {
+      REGISTRO_EDICAO = null;
+      const lista = obterLista(ABA_ATUAL);
+      const colunas = lista.length ? Object.keys(lista[0]).filter(k => k !== "_rowNumber" && k.toLowerCase() !== "id") : ["titulo", "descricao", "status"];
+      document.getElementById("modalFormTitulo").textContent = "Novo Registro - " + CONFIG_ABAS[ABA_ATUAL].titulo;
+      document.getElementById("camposFormGenerico").innerHTML = colunas.map(c => gerarCampoFormulario(c, (!isAdmin() && c.toLowerCase() === "apartamento") ? USUARIO_ATUAL.apartamento : ((!isAdmin() && c.toLowerCase() === "morador") ? USUARIO_ATUAL.nome : ""), (!isAdmin() && c.toLowerCase() === "apartamento"))).join("");
+      document.getElementById("modalForm").classList.remove("hidden");
+    }
+
+    // Abre o modal preenchido para editar um registro existente
+    function abrirModalEditar(item) {
+      REGISTRO_EDICAO = item;
+      const colunas = Object.keys(item).filter(k => k !== "_rowNumber" && k.toLowerCase() !== "id");
+      document.getElementById("modalFormTitulo").textContent = "Editar Registro (" + (item.id || "Linha " + item._rowNumber) + ")";
+      document.getElementById("camposFormGenerico").innerHTML = colunas.map(c => {
+        let val = item[c] !== null && item[c] !== undefined ? String(item[c]) : "";
+        if (val.match(/^\d{4}-\d{2}-\d{2}T/)) val = val.split("T")[0];
+        return gerarCampoFormulario(c, val, false);
+      }).join("");
+      document.getElementById("modalForm").classList.remove("hidden");
+    }
+    // ========================================================================
+    // PARTE 10 DE 10: GRAVAÇÃO (POST), FORMATAÇÃO E CONTROLE DE MODAIS
+    // ========================================================================
+
+    // Salva criação ou edição de registro na planilha
+    async function salvarRegistroGenerico(e) {
+      e.preventDefault();
+      const registro = {};
+      new FormData(e.target).forEach((v, k) => { registro[k] = v; });
+      const payload = { acao: REGISTRO_EDICAO ? "editar" : "criar", tabela: CONFIG_ABAS[ABA_ATUAL].planilha, registro };
+      if (REGISTRO_EDICAO) { payload.id = REGISTRO_EDICAO.id || ""; payload.rowNumber = REGISTRO_EDICAO._rowNumber || 0; }
+      await enviarPost(payload);
+      fecharModal("modalForm");
+      await carregarDados();
+    }
+
+    // Exclui uma linha da planilha após confirmação
+    async function excluirRegistro(tabela, id, rowNumber) {
+      if (!confirm("Deseja realmente excluir este registro?")) return;
+      await enviarPost({ acao: "apagar", tabela, id, rowNumber });
+      await carregarDados();
+    }
+
+    // Envia comandos POST em JSON para o Google Apps Script
+    async function enviarPost(payload) {
+      try {
+        const resp = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const json = await resp.json();
+        if (json.status !== "ok") alert("Erro: " + (json.mensagem || "Falha ao gravar"));
+        return json;
+      } catch (err) { alert("Erro de comunicação: " + err.message); return null; }
+    }
+
+    // Formata células de moeda (R$), datas (DD/MM/AAAA), etiquetas de status e links
+    function formatarCelula(col, val) {
+      if (val === null || val === undefined || val === "") return "";
+      const colLow = col.toLowerCase();
+      if (["taxa_condominio", "fundo_reserva", "taxa_extra", "valor_agua", "valor_total", "valor", "valor_fatura_casan"].includes(colLow) && !isNaN(Number(val))) {
+        const num = Number(val).toFixed(2).replace(".", ",");
+        return colLow === "valor_total" ? `<strong>R$ ${num}</strong>` : `R$ ${num}`;
+      }
+      const s = String(val);
+      if (s.match(/^\d{4}-\d{2}-\d{2}/)) return formatarData(s);
+      if (colLow === "status") {
+        const low = s.toLowerCase();
+        if (low.includes("pago") || low.includes("conclu") || low.includes("em dia") || low.includes("vigente") || low.includes("aprovado")) return `<span class="badge bg-green">${s}</span>`;
+        if (low.includes("atras") || low.includes("urgente")) return `<span class="badge bg-red">${s}</span>`;
+        return `<span class="badge bg-yellow">${s}</span>`;
+      }
+      if (s.startsWith("http")) return `<a href="${s}" target="_blank">Abrir Link</a>`;
+      return s;
+    }
+
+    function formatarData(val) {
+      if (!val) return "";
+      const s = String(val).split("T")[0];
+      const p = s.split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s;
+    }
+
+    // Funções de abertura, salvamento e fechamento das janelas modais
+    function fecharModal(id) { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }
+    function abrirModalApi() { document.getElementById("inputApiUrl").value = API_URL; document.getElementById("modalApi").classList.remove("hidden"); }
+    async function salvarApiUrl() {
+      const u = document.getElementById("inputApiUrl").value.trim();
+      if (!u) return;
+      API_URL = u;
+      localStorage.setItem("mc_api_url_v9", u);
+      fecharModal("modalApi");
+      await carregarDados();
+    }
+
+    // Fecha qualquer janela modal ao clicar em X, Cancelar ou fora da caixa
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (btn && (btn.textContent.trim() === "X" || btn.textContent.trim() === "Cancelar")) {
+        const modal = btn.closest(".modal-backdrop");
+        if (modal) modal.classList.add("hidden");
+      }
+        if (e.target.classList.contains("modal-backdrop")) e.target.classList.add("hidden");
+    });
+
+    // Ativa o modo Aplicativo Instalável (PWA) no celular
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
+
