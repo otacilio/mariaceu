@@ -1,6 +1,8 @@
 {
+  "id": "com.condominio.mariaceu",
   "name": "Condomínio Residencial Maria Céu",
   "short_name": "Maria Céu",
+  "description": "Portal de Gestão e Transparência do Condomínio Residencial Maria Céu",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -8,10 +10,16 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%231e3a8a'/><text x='256' y='345' font-size='280' text-anchor='middle'>🏢</text></svg>",
+      "src": "./logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./logo.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
